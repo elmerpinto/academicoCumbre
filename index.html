@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Academia Cumbre: plataforma educativa interactiva para aprender fundamentos de HTML5, CSS3, JavaScript y Git/MSP con tarjetas de estudio y cuestionario dinámico.">
+  <title>Academia Cumbre | Plataforma Educativa Interactiva</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Enlace rápido para accesibilidad con teclado -->
+  <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
+
+  <!-- Encabezado principal de la plataforma -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">AC</div>
+        <div>
+          <h1 class="brand-title">Academia Cumbre</h1>
+          <p class="brand-subtitle">Fundamentos de Desarrollo Web y Flujo Git / MSP</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#progreso" class="nav-link">Mi Progreso</a>
+        <a href="#modulos" class="nav-link">Módulos de Estudio</a>
+        <a href="#quiz" class="nav-link nav-link-accent">Evaluación (Quiz)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido-principal" class="container main-content">
+    <!-- Sección 1: Panel de progreso persistente (localStorage) -->
+    <section id="progreso" class="panel progress-dashboard" aria-labelledby="titulo-progreso">
+      <div class="section-header">
+        <div>
+          <h2 id="titulo-progreso" class="section-title">Panel de Progreso del Estudiante</h2>
+          <p class="section-desc">Tu avance y mejor puntaje se guardan automáticamente en este navegador.</p>
+        </div>
+        <button type="button" id="btn-reset-progress" class="btn btn-ghost btn-sm">
+          Reiniciar progreso
+        </button>
+      </div>
+
+      <!-- Confirmación en línea para evitar diálogos nativos bloqueantes -->
+      <div id="reset-confirm-box" class="confirm-banner" hidden role="alert">
+        <p>¿Deseas borrar tus temas completados y tu historial de puntajes guardados?</p>
+        <div class="confirm-actions">
+          <button type="button" id="btn-confirm-reset" class="btn btn-danger btn-sm">Sí, reiniciar todo</button>
+          <button type="button" id="btn-cancel-reset" class="btn btn-secondary btn-sm">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card">
+          <span class="stat-label">Temas completados</span>
+          <div class="stat-value-row">
+            <strong id="stat-completed-count" class="stat-value">0 / 8</strong>
+            <span id="stat-completed-pct" class="stat-pill">0%</span>
+          </div>
+          <div
+            id="overall-progress-track"
+            class="progress-track"
+            role="progressbar"
+            aria-label="Progreso total de temas completados"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <div id="overall-progress-fill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Mejor puntaje en Quiz</span>
+          <div class="stat-value-row">
+            <strong id="stat-best-score" class="stat-value">Sin intentos</strong>
+          </div>
+          <p id="stat-best-detail" class="stat-helper">Completa una evaluación para registrar tu récord.</p>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Nivel actual</span>
+          <div class="stat-value-row">
+            <strong id="stat-level" class="stat-value">Inicial</strong>
+          </div>
+          <p id="stat-attempts" class="stat-helper">0 cuestionarios completados</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Sección 2: Buscador, filtros y tarjetas interactivas -->
+    <section id="modulos" class="panel study-section" aria-labelledby="titulo-modulos">
+      <div class="section-header">
+        <div>
+          <h2 id="titulo-modulos" class="section-title">Módulos y Tarjetas de Estudio</h2>
+          <p class="section-desc">Explora cada concepto, revisa su ejemplo práctico y márcalo como completado.</p>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="search-wrapper">
+          <label for="search-input" class="sr-only">Buscar lecciones por palabra clave</label>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Buscar tema, etiqueta o concepto (ej. Flexbox, localStorage, commit)..."
+            autocomplete="off"
+          >
+          <button
+            type="button"
+            id="btn-clear-search"
+            class="btn-clear-search"
+            aria-label="Limpiar búsqueda"
+            hidden
+          >
+            &times;
+          </button>
+        </div>
+
+        <div class="filter-row">
+          <div id="category-filters" class="category-filters" role="group" aria-label="Filtrar por categoría">
+            <button type="button" class="filter-chip is-active" data-category="Todas">Todas</button>
+            <button type="button" class="filter-chip" data-category="HTML5">HTML5</button>
+            <button type="button" class="filter-chip" data-category="CSS3">CSS3</button>
+            <button type="button" class="filter-chip" data-category="JavaScript">JavaScript</button>
+            <button type="button" class="filter-chip" data-category="Git & MSP">Git &amp; MSP</button>
+          </div>
+
+          <div class="status-filter-wrap">
+            <label for="status-filter" class="sr-only">Filtrar por estado de avance</label>
+            <select id="status-filter" class="status-select">
+              <option value="all">Estado: Todos</option>
+              <option value="pending">Pendientes</option>
+              <option value="completed">Completados</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="results-count" class="results-count" aria-live="polite">Mostrando 8 de 8 temas</p>
+      </div>
+
+      <!-- Rejilla de tarjetas renderizadas dinámicamente desde js/app.js -->
+      <div id="lessons-grid" class="lessons-grid"></div>
+
+      <!-- Estado vacío cuando no hay coincidencias -->
+      <div id="empty-state" class="empty-state" hidden>
+        <h3>No se encontraron temas con ese criterio</h3>
+        <p>Prueba con otra palabra clave o restablece los filtros activos.</p>
+        <button type="button" id="btn-reset-filters" class="btn btn-secondary">Mostrar todos los temas</button>
+      </div>
+    </section>
+
+    <!-- Sección 3: Cuestionario dinámico -->
+    <section id="quiz" class="panel quiz-section" aria-labelledby="titulo-quiz">
+      <div class="section-header">
+        <div>
+          <h2 id="titulo-quiz" class="section-title">Evaluación Dinámica (Quiz)</h2>
+          <p class="section-desc">Responde 6 preguntas seleccionadas al azar y recibe retroalimentación inmediata.</p>
+        </div>
+        <button type="button" id="btn-restart-quiz" class="btn btn-secondary btn-sm">
+          Reiniciar intento
+        </button>
+      </div>
+
+      <!-- Indicador de avance y puntaje del cuestionario -->
+      <div class="quiz-status-bar">
+        <div class="quiz-status-meta">
+          <span id="quiz-progress-text" class="quiz-progress-text">Pregunta 1 de 6</span>
+          <span id="quiz-score-badge" class="quiz-score-badge">Puntaje: 0 / 6</span>
+        </div>
+        <div
+          id="quiz-progress-track"
+          class="progress-track"
+          role="progressbar"
+          aria-label="Progreso del cuestionario"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="quiz-progress-fill" class="progress-fill progress-fill-accent" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Tarjeta de pregunta activa -->
+      <div id="quiz-card" class="quiz-card">
+        <span id="quiz-question-category" class="badge">Categoría</span>
+        <h3 id="quiz-question-text" class="quiz-question">Cargando pregunta...</h3>
+
+        <div id="quiz-options" class="quiz-options" role="group" aria-label="Opciones de respuesta"></div>
+
+        <div id="quiz-feedback" class="quiz-feedback" hidden aria-live="polite">
+          <strong id="quiz-feedback-title" class="quiz-feedback-title"></strong>
+          <p id="quiz-feedback-text" class="quiz-feedback-text"></p>
+        </div>
+
+        <div class="quiz-actions">
+          <button type="button" id="btn-next-question" class="btn btn-primary" disabled>
+            Siguiente pregunta
+          </button>
+        </div>
+      </div>
+
+      <!-- Resumen al finalizar el cuestionario -->
+      <div id="quiz-results" class="quiz-results" hidden aria-live="polite">
+        <span id="quiz-record-badge" class="record-badge" hidden>Nuevo récord personal</span>
+        <h3 class="quiz-results-title">Evaluación completada</h3>
+        <p id="quiz-final-score" class="quiz-final-score">0 / 6 respuestas correctas</p>
+        <p id="quiz-final-pct" class="quiz-final-pct">0%</p>
+        <p id="quiz-final-message" class="quiz-final-message"></p>
+        <button type="button" id="btn-retry-quiz" class="btn btn-primary">
+          Realizar nuevo intento aleatorio
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Academia Cumbre &middot; Proyecto educativo en HTML5, CSS3 y Vanilla JS &middot; Rama MSP</p>
+      <a href="#progreso" class="footer-link">Volver arriba</a>
+    </div>
+  </footer>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>
