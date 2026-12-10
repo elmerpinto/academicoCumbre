@@ -1,436 +1,191 @@
 'use strict';
 
 /**
- * Academia Cumbre - Lógica principal de la plataforma educativa
- * Vanilla JS sin dependencias externas:
- *  - Catálogo interactivo de lecciones con búsqueda en tiempo real y filtros
- *  - Tarjetas desplegables con explicación, ejemplo de código y estado "Completado"
- *  - Cuestionario dinámico aleatorio con validación inmediata y explicación
- *  - Persistencia del avance y mejor puntaje en localStorage
+ * Portal Académico - Centro Educativo Horizonte
+ * Aplicación dinámica 100% cliente (sin base de datos), respaldada en localStorage.
  */
 (() => {
-  const STORAGE_KEY = 'academiaCumbre_progress_v1';
-  const QUIZ_QUESTIONS_PER_ATTEMPT = 6;
-  const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+  const STORAGE_KEY = 'centroEducativo_app_v1';
 
-  /**
-   * Banco estructurado de lecciones educativas (4 módulos, 8 tarjetas).
-   */
-  const LESSONS = [
+  const NOTICES = [
     {
-      id: 'html-semantica',
-      category: 'HTML5',
-      duration: '5 min',
-      title: 'Etiquetas Semánticas en HTML5',
-      summary: 'Organiza el documento con significado estructural para mejorar la accesibilidad y el SEO.',
-      explanation:
-        'Las etiquetas semánticas como <header>, <nav>, <main>, <section>, <article> y <footer> describen el rol del contenido en lugar de usar únicamente <div> genéricos. Esto permite que lectores de pantalla y buscadores comprendan la jerarquía de la página.',
-      example: `<header>
-  <h1>Academia Cumbre</h1>
-  <nav aria-label="Principal">
-    <a href="#modulos">Módulos</a>
-  </nav>
-</header>
-<main>
-  <article>Contenido principal</article>
-</main>`,
-      tip: 'Utiliza una sola etiqueta <main> visible por página y respeta el orden lógico de encabezados (h1 -> h2 -> h3).',
-      tags: ['html5', 'semantica', 'accesibilidad', 'seo', 'header', 'main']
+      id: 'av-1',
+      level: 'General',
+      date: '14 Dic 2026',
+      title: 'Feria Anual de Ciencias y Tecnología',
+      summary: 'Exposición de proyectos estudiantiles en el patio central de 09:00 a 13:00. Asistencia abierta a familias.',
+      detail: 'Los equipos inscritos deben presentarse 30 minutos antes en su stand asignado con su ficha técnica impresa.'
     },
     {
-      id: 'html-formularios',
-      category: 'HTML5',
-      duration: '6 min',
-      title: 'Formularios Accesibles y Validación Nativa',
-      summary: 'Vincula etiquetas con controles mediante for/id y aprovecha atributos nativos de validación.',
-      explanation:
-        'Todo campo de formulario debe contar con un <label> asociado explícitamente mediante el atributo for. Además, HTML5 ofrece tipos específicos (email, search, number) y atributos como required o minlength sin necesidad de librerías externas.',
-      example: `<label for="correo">Correo institucional:</label>
-<input
-  id="correo"
-  name="correo"
-  type="email"
-  required
-  placeholder="estudiante@cumbre.edu"
->`,
-      tip: 'Nunca reemplaces el <label> por un placeholder; el placeholder desaparece al escribir y dificulta la accesibilidad.',
-      tags: ['html5', 'formularios', 'label', 'input', 'validacion', 'aria']
+      id: 'av-2',
+      level: 'Secundaria',
+      date: '16 Dic 2026',
+      title: 'Cierre de Evaluaciones del Tercer Trimestre',
+      summary: 'Verifica tus promedios preliminares en el simulador de notas antes de la entrega oficial de boletines.',
+      detail: 'Cualquier solicitud de revisión se atiende directamente en Coordinación Académica de 08:00 a 12:30.'
     },
     {
-      id: 'css-flexbox-grid',
-      category: 'CSS3',
-      duration: '7 min',
-      title: 'Diseño Responsivo con Flexbox y CSS Grid',
-      summary: 'Combina Grid para maquetación bidimensional y Flexbox para alineación de componentes.',
-      explanation:
-        'CSS Grid destaca al distribuir tarjetas o paneles en filas y columnas simultáneamente, mientras que Flexbox es ideal para alinear elementos en un eje (barras de navegación, botones o metadatos dentro de una tarjeta).',
-      example: `.lessons-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.1rem;
-}
-
-.lesson-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}`,
-      tip: 'Diseña primero para pantallas móviles (Mobile-First) y agrega @media (min-width: ...) para tablet y escritorio.',
-      tags: ['css3', 'flexbox', 'grid', 'responsive', 'maquetacion', 'media query']
+      id: 'av-3',
+      level: 'Primaria',
+      date: '18 Dic 2026',
+      title: 'Jornada de Lectura Creativa',
+      summary: 'Actividad interdisciplinaria en biblioteca escolar para estudiantes de 1° a 6° de Primaria.',
+      detail: 'Cada estudiante puede traer su libro favorito para compartir una reseña breve en aula.'
     },
     {
-      id: 'css-variables',
-      category: 'CSS3',
-      duration: '5 min',
-      title: 'Variables CSS y Consistencia Visual',
-      summary: 'Centraliza colores, radios y tipografía en :root para mantener estilos escalables.',
-      explanation:
-        'Las propiedades personalizadas (--nombre) declaradas en :root permiten reutilizar valores en toda la hoja de estilos. Si necesitas ajustar un color primario o de éxito, basta con modificarlo en un único punto.',
-      example: `:root {
-  --color-primary: #1e3a8a;
-  --color-success: #047857;
-  --radius-md: 10px;
-}
-
-.btn-primary {
-  background-color: var(--color-primary);
-  border-radius: var(--radius-md);
-}`,
-      tip: 'Verifica siempre que el contraste entre texto y fondo cumpla al menos 4.5:1 para garantizar buena legibilidad.',
-      tags: ['css3', 'variables', 'custom properties', 'root', 'contraste', 'diseño']
-    },
-    {
-      id: 'js-dom-eventos',
-      category: 'JavaScript',
-      duration: '7 min',
-      title: 'Manipulación del DOM y Delegación de Eventos',
-      summary: 'Actualiza la interfaz dinámicamente y gestiona eventos de forma eficiente.',
-      explanation:
-        'En lugar de adjuntar un listener a cada botón generado dinámicamente, la delegación de eventos coloca un único listener en el contenedor padre y detecta el elemento pulsado con event.target.closest().',
-      example: `lessonsGrid.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-action="toggle-complete"]');
-  if (!button) return;
-
-  const lessonId = button.dataset.id;
-  toggleLessonComplete(lessonId);
-});`,
-      tip: 'Escapa los textos dinámicos antes de insertarlos con innerHTML para evitar que etiquetas de ejemplo rompan el DOM.',
-      tags: ['javascript', 'dom', 'eventos', 'delegacion', 'closest', 'dataset']
-    },
-    {
-      id: 'js-localstorage',
-      category: 'JavaScript',
-      duration: '6 min',
-      title: 'Persistencia Local con localStorage y JSON',
-      summary: 'Conserva el progreso del estudiante entre recargas usando almacenamiento del navegador.',
-      explanation:
-        'localStorage almacena pares clave-valor de tipo texto de forma persistente. Al combinar JSON.stringify() y JSON.parse() dentro de bloques try/catch, puedes guardar objetos y arreglos de forma segura.',
-      example: `function saveProgress(data) {
-  try {
-    localStorage.setItem('progreso_v1', JSON.stringify(data));
-  } catch (error) {
-    console.warn('No se pudo guardar:', error);
-  }
-}`,
-      tip: 'Incluye un sufijo de versión en tu clave (ej. _v1) y valida la estructura leída por si el usuario limpia o altera los datos.',
-      tags: ['javascript', 'localstorage', 'json', 'persistencia', 'storage', 'try catch']
-    },
-    {
-      id: 'git-ramas-commits',
-      category: 'Git & MSP',
-      duration: '6 min',
-      title: 'Commits Semánticos y Ramas de Trabajo',
-      summary: 'Organiza el historial del proyecto con mensajes claros y ramas aisladas por funcionalidad.',
-      explanation:
-        'Trabajar en una rama dedicada como msp/pagina-educativa mantiene limpia la rama principal (main). Los commits semánticos (docs:, feat:, fix:) describen con precisión qué aporta cada cambio.',
-      example: `git init -b main
-git add .IA/
-git commit -m "docs(ia): estructura base y documentacion de prompts en .IA"
-git checkout -b msp/pagina-educativa`,
-      tip: 'Ejecuta git status antes de cada commit para confirmar que archivos ocultos como .IA/ estén incluidos y rastreados.',
-      tags: ['git', 'ramas', 'commits', 'msp', 'main', 'status']
-    },
-    {
-      id: 'git-remoto-pr',
-      category: 'Git & MSP',
-      duration: '5 min',
-      title: 'Conexión Remota y Pull Request (MSP)',
-      summary: 'Vincula tu repositorio local con GitHub y prepara la rama para revisión e integración.',
-      explanation:
-        'Una vez realizados los commits locales, se enlaza el repositorio remoto con git remote add origin y se publica la rama con git push -u origin msp/pagina-educativa. Luego puedes abrir un Pull Request hacia main.',
-      example: `git remote add origin https://github.com/usuario/repositorio.git
-git push -u origin msp/pagina-educativa`,
-      tip: 'Comprueba la URL configurada con git remote -v antes de hacer push para evitar errores de destino.',
-      tags: ['git', 'github', 'remote', 'origin', 'push', 'pull request', 'msp']
+      id: 'av-4',
+      level: 'General',
+      date: '21 Dic 2026',
+      title: 'Reunión Informativa de Padres y Tutores',
+      summary: 'Presentación del calendario académico 2027 y orientaciones sobre inscripción temprana.',
+      detail: 'Se realizará en el auditorio principal en dos turnos: Primaria (08:30) y Secundaria (10:30).'
     }
   ];
 
-  /**
-   * Banco de 12 preguntas para el cuestionario dinámico.
-   * En cada intento se seleccionan 6 al azar mediante barajado Fisher-Yates.
-   */
-  const QUIZ_BANK = [
+  const COURSES = [
     {
-      category: 'HTML5',
-      question: '¿Qué etiqueta HTML5 debe envolver el contenido principal único de una página web?',
-      options: ['<div class="main">', '<main>', '<section>', '<article>'],
-      correctIndex: 1,
-      explanation:
-        '<main> identifica semánticamente el contenido central del documento y ayuda a los lectores de pantalla a saltar directamente a él.'
+      id: 'mat-sec',
+      name: 'Matemáticas Aplicadas',
+      level: 'Secundaria',
+      teacher: 'Prof. Carlos Mendoza',
+      schedule: 'Lun y Mié · 08:00 - 09:30',
+      room: 'Aula 204',
+      summary: 'Álgebra, funciones lineales y resolución de problemas aplicados.'
     },
     {
-      category: 'HTML5',
-      question: '¿Cuál es la forma accesible correcta de asociar un texto descriptivo a un campo <input>?',
-      options: [
-        'Usar únicamente el atributo placeholder dentro del input',
-        'Vincular <label for="id_campo"> con el atributo id del input',
-        'Colocar un <span> encima del campo sin atributos',
-        'Agregar un comentario HTML antes del formulario'
-      ],
-      correctIndex: 1,
-      explanation:
-        'El atributo for en <label> emparejado con el id del <input> mejora la accesibilidad y amplía el área clicable del campo.'
+      id: 'fis-sec',
+      name: 'Física Experimental',
+      level: 'Secundaria',
+      teacher: 'Lic. Andrea Rojas',
+      schedule: 'Mar y Jue · 09:45 - 11:15',
+      room: 'Lab. Ciencias',
+      summary: 'Cinemática, leyes de Newton y prácticas demostrativas.'
     },
     {
-      category: 'CSS3',
-      question: '¿Qué técnica CSS resulta más adecuada para distribuir una rejilla de tarjetas en filas y columnas?',
-      options: ['CSS Grid (display: grid)', 'float: left', 'position: absolute', 'table-layout: fixed'],
-      correctIndex: 0,
-      explanation:
-        'CSS Grid está diseñado específicamente para maquetación bidimensional (filas y columnas) de manera limpia y responsiva.'
+      id: 'inf-sec',
+      name: 'Programación y Lógica',
+      level: 'Secundaria',
+      teacher: 'Ing. Diego Paredes',
+      schedule: 'Vie · 10:00 - 12:00',
+      room: 'Sala Cómputo 1',
+      summary: 'Algoritmos básicos, diseño web y pensamiento computacional.'
     },
     {
-      category: 'CSS3',
-      question: '¿Dónde se declaran habitualmente las variables CSS globales para reutilizarlas en toda la hoja?',
-      options: ['Dentro de <body> en HTML', 'En el selector :root', 'Dentro de @import', 'En la etiqueta <meta>'],
-      correctIndex: 1,
-      explanation:
-        'El selector :root apunta al elemento raíz del documento y permite acceder a las variables CSS desde cualquier regla posterior.'
+      id: 'len-pri',
+      name: 'Lenguaje y Redacción',
+      level: 'Primaria',
+      teacher: 'Prof. Valeria Quispe',
+      schedule: 'Lun y Jue · 08:00 - 09:30',
+      room: 'Aula 102',
+      summary: 'Comprensión lectora, ortografía y producción de textos.'
     },
     {
-      category: 'CSS3',
-      question: '¿Qué consulta de medios respeta a usuarios que prefieren evitar animaciones intensas?',
-      options: [
-        '@media (color-scheme: light)',
-        '@media (prefers-reduced-motion: reduce)',
-        '@media (hover: none)',
-        '@media (orientation: landscape)'
-      ],
-      correctIndex: 1,
-      explanation:
-        'prefers-reduced-motion: reduce permite desactivar o suavizar transiciones para usuarios con sensibilidad al movimiento.'
+      id: 'cs-pri',
+      name: 'Ciencias Naturales',
+      level: 'Primaria',
+      teacher: 'Prof. Marcos Salazar',
+      schedule: 'Mar y Vie · 08:30 - 10:00',
+      room: 'Aula 105',
+      summary: 'Ecosistemas, cuidado ambiental y método científico inicial.'
     },
     {
-      category: 'JavaScript',
-      question: '¿Qué métodos nativos permiten guardar y recuperar un objeto JavaScript en localStorage?',
-      options: [
-        'JSON.stringify() al guardar y JSON.parse() al leer',
-        'Object.freeze() al guardar y Object.keys() al leer',
-        'Array.map() al guardar y Array.filter() al leer',
-        'document.write() al guardar y window.alert() al leer'
-      ],
-      correctIndex: 0,
-      explanation:
-        'localStorage solo guarda cadenas de texto; por ello se serializa con JSON.stringify() y se reconstruye con JSON.parse().'
-    },
-    {
-      category: 'JavaScript',
-      question: '¿Cuál es la principal ventaja de la delegación de eventos frente a asignar un listener por cada tarjeta?',
-      options: [
-        'Evita escribir código CSS',
-        'Reduce la cantidad de listeners en memoria y funciona con elementos renderizados dinámicamente',
-        'Impide que el usuario use el teclado',
-        'Convierte JavaScript en código síncrono de servidor'
-      ],
-      correctIndex: 1,
-      explanation:
-        'Al escuchar en el contenedor padre, un solo manejador atiende todas las tarjetas presentes y futuras sin duplicar listeners.'
-    },
-    {
-      category: 'JavaScript',
-      question: '¿Por qué conviene envolver las lecturas y escrituras de localStorage en un bloque try/catch?',
-      options: [
-        'Para acelerar la velocidad de la CPU',
-        'Para manejar errores si el almacenamiento está bloqueado, lleno o contiene JSON corrupto',
-        'Porque JavaScript no permite llamar a localStorage sin try/catch',
-        'Para encriptar automáticamente los datos en el servidor'
-      ],
-      correctIndex: 1,
-      explanation:
-        'En modos privados estrictos o ante datos dañados, JSON.parse o setItem pueden lanzar excepciones que try/catch controla sin romper la app.'
-    },
-    {
-      category: 'Git & MSP',
-      question: '¿Qué comando crea y cambia inmediatamente a la nueva rama msp/pagina-educativa?',
-      options: [
-        'git merge msp/pagina-educativa',
-        'git checkout -b msp/pagina-educativa',
-        'git remote add msp/pagina-educativa',
-        'git status msp/pagina-educativa'
-      ],
-      correctIndex: 1,
-      explanation:
-        'git checkout -b <nombre> (o git switch -c <nombre>) crea la rama a partir del commit actual y se posiciona en ella.'
-    },
-    {
-      category: 'Git & MSP',
-      question: '¿Cómo se verifica que una carpeta oculta como .IA/ esté rastreada o lista para commit en Git?',
-      options: [
-        'Ejecutando git status después de git add .',
-        'Borrando el archivo README.md',
-        'Ejecutando git remote -v',
-        'Cambiando el nombre de la carpeta a IA_publica'
-      ],
-      correctIndex: 0,
-      explanation:
-        'Git no ignora carpetas por empezar con punto salvo que estén en .gitignore; git status confirma su inclusión en el área de preparación.'
-    },
-    {
-      category: 'Git & MSP',
-      question: '¿Qué hace el modificador -u en el comando git push -u origin msp/pagina-educativa?',
-      options: [
-        'Elimina los commits anteriores del repositorio',
-        'Configura la rama remota como seguimiento (upstream) de la rama local actual',
-        'Fusiona automáticamente la rama con main sin revisión',
-        'Desinstala Git del equipo local'
-      ],
-      correctIndex: 1,
-      explanation:
-        'El flag -u (--set-upstream) vincula la rama local con su equivalente en origin para futuros git push o git pull.'
-    },
-    {
-      category: 'Git & MSP',
-      question: '¿Cuál es un ejemplo correcto de commit semántico para la implementación de la web educativa?',
-      options: [
-        'cambios varios finales',
-        'feat(web): implementa plataforma educativa dinámica con quiz y localStorage',
-        'asdf123',
-        'git commit final'
-      ],
-      correctIndex: 1,
-      explanation:
-        'Los commits semánticos usan un prefijo estándar (como feat, docs o fix) seguido de un mensaje breve y descriptivo.'
+      id: 'ing-gen',
+      name: 'Inglés Comunicativo',
+      level: 'Secundaria',
+      teacher: 'Lic. Sofía Vargas',
+      schedule: 'Mié y Vie · 11:30 - 13:00',
+      room: 'Aula Idiomas',
+      summary: 'Expresión oral, vocabulario académico y comprensión auditiva.'
     }
   ];
 
-  // Estado en memoria de la aplicación
-  const state = {
-    searchTerm: '',
-    selectedCategory: 'Todas',
-    statusFilter: 'all',
-    expandedLessons: new Set(),
-    progress: loadProgress(),
-    quiz: {
-      questions: [],
-      currentIndex: 0,
-      score: 0,
-      answeredCurrent: false
-    }
+  const DEFAULT_STATE = {
+    theme: 'light',
+    enrolledIds: ['mat-sec', 'inf-sec'],
+    grades: [
+      { id: 'g-1', subject: 'Matemáticas Aplicadas', score: 88, type: 'Parcial' },
+      { id: 'g-2', subject: 'Programación y Lógica', score: 94, type: 'Proyecto' }
+    ],
+    tasks: [
+      { id: 't-1', title: 'Resolver guía de ecuaciones lineales', subject: 'Matemáticas', date: '2026-12-15', done: false },
+      { id: 't-2', title: 'Entregar maqueta de energía limpia', subject: 'Física', date: '2026-12-17', done: true }
+    ]
   };
 
-  // Referencias al DOM
+  let appState = loadState();
+  const expandedNotices = new Set();
+
   const dom = {
-    statCompletedCount: document.getElementById('stat-completed-count'),
-    statCompletedPct: document.getElementById('stat-completed-pct'),
-    overallProgressTrack: document.getElementById('overall-progress-track'),
-    overallProgressFill: document.getElementById('overall-progress-fill'),
-    statBestScore: document.getElementById('stat-best-score'),
-    statBestDetail: document.getElementById('stat-best-detail'),
-    statLevel: document.getElementById('stat-level'),
-    statAttempts: document.getElementById('stat-attempts'),
+    liveDate: document.getElementById('live-date'),
+    btnTheme: document.getElementById('btn-theme'),
+    navTabs: document.querySelectorAll('.nav-tab'),
+    viewPanels: document.querySelectorAll('.view-panel'),
 
-    btnResetProgress: document.getElementById('btn-reset-progress'),
-    resetConfirmBox: document.getElementById('reset-confirm-box'),
-    btnConfirmReset: document.getElementById('btn-confirm-reset'),
-    btnCancelReset: document.getElementById('btn-cancel-reset'),
+    kpiCursos: document.getElementById('kpi-cursos'),
+    kpiPromedio: document.getElementById('kpi-promedio'),
+    kpiTareas: document.getElementById('kpi-tareas'),
+    kpiAvisos: document.getElementById('kpi-avisos'),
 
-    searchInput: document.getElementById('search-input'),
-    btnClearSearch: document.getElementById('btn-clear-search'),
-    categoryFilters: document.getElementById('category-filters'),
-    statusFilter: document.getElementById('status-filter'),
-    resultsCount: document.getElementById('results-count'),
-    lessonsGrid: document.getElementById('lessons-grid'),
-    emptyState: document.getElementById('empty-state'),
-    btnResetFilters: document.getElementById('btn-reset-filters'),
+    noticeSearch: document.getElementById('notice-search'),
+    noticeLevel: document.getElementById('notice-level'),
+    noticesList: document.getElementById('notices-list'),
 
-    btnRestartQuiz: document.getElementById('btn-restart-quiz'),
-    quizProgressText: document.getElementById('quiz-progress-text'),
-    quizScoreBadge: document.getElementById('quiz-score-badge'),
-    quizProgressTrack: document.getElementById('quiz-progress-track'),
-    quizProgressFill: document.getElementById('quiz-progress-fill'),
-    quizCard: document.getElementById('quiz-card'),
-    quizQuestionCategory: document.getElementById('quiz-question-category'),
-    quizQuestionText: document.getElementById('quiz-question-text'),
-    quizOptions: document.getElementById('quiz-options'),
-    quizFeedback: document.getElementById('quiz-feedback'),
-    quizFeedbackTitle: document.getElementById('quiz-feedback-title'),
-    quizFeedbackText: document.getElementById('quiz-feedback-text'),
-    btnNextQuestion: document.getElementById('btn-next-question'),
+    courseSearch: document.getElementById('course-search'),
+    courseLevel: document.getElementById('course-level'),
+    coursesGrid: document.getElementById('courses-grid'),
+    scheduleCount: document.getElementById('schedule-count'),
+    scheduleBody: document.getElementById('schedule-body'),
+    btnClearSchedule: document.getElementById('btn-clear-schedule'),
 
-    quizResults: document.getElementById('quiz-results'),
-    quizRecordBadge: document.getElementById('quiz-record-badge'),
-    quizFinalScore: document.getElementById('quiz-final-score'),
-    quizFinalPct: document.getElementById('quiz-final-pct'),
-    quizFinalMessage: document.getElementById('quiz-final-message'),
-    btnRetryQuiz: document.getElementById('btn-retry-quiz')
+    gradeForm: document.getElementById('grade-form'),
+    gradeSubject: document.getElementById('grade-subject'),
+    gradeScore: document.getElementById('grade-score'),
+    gradeType: document.getElementById('grade-type'),
+    gradesSummary: document.getElementById('grades-summary'),
+    gradesList: document.getElementById('grades-list'),
+    btnResetGrades: document.getElementById('btn-reset-grades'),
+
+    taskForm: document.getElementById('task-form'),
+    taskTitle: document.getElementById('task-title'),
+    taskSubject: document.getElementById('task-subject'),
+    taskDate: document.getElementById('task-date'),
+    taskFilter: document.getElementById('task-filter'),
+    tasksList: document.getElementById('tasks-list'),
+    tasksEmpty: document.getElementById('tasks-empty'),
+
+    btnResetAll: document.getElementById('btn-reset-all')
   };
 
-  /**
-   * Estructura por defecto para el progreso persistido.
-   */
-  function getDefaultProgress() {
-    return {
-      completedLessons: [],
-      bestScore: null,
-      bestTotal: QUIZ_QUESTIONS_PER_ATTEMPT,
-      bestPercentage: 0,
-      quizzesTaken: 0
-    };
+  function cloneDefaults() {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
   }
 
-  /**
-   * Lee y valida el progreso guardado en localStorage.
-   */
-  function loadProgress() {
-    const fallback = getDefaultProgress();
+  function loadState() {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return fallback;
-
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return cloneDefaults();
       const parsed = JSON.parse(raw);
-      const validIds = new Set(LESSONS.map((lesson) => lesson.id));
-      const completedLessons = Array.isArray(parsed.completedLessons)
-        ? parsed.completedLessons.filter((id) => validIds.has(id))
-        : [];
-
       return {
-        completedLessons: Array.from(new Set(completedLessons)),
-        bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : null,
-        bestTotal: typeof parsed.bestTotal === 'number' ? parsed.bestTotal : QUIZ_QUESTIONS_PER_ATTEMPT,
-        bestPercentage: typeof parsed.bestPercentage === 'number' ? parsed.bestPercentage : 0,
-        quizzesTaken: typeof parsed.quizzesTaken === 'number' ? parsed.quizzesTaken : 0
+        theme: parsed.theme === 'dark' ? 'dark' : 'light',
+        enrolledIds: Array.isArray(parsed.enrolledIds) ? parsed.enrolledIds : [],
+        grades: Array.isArray(parsed.grades) ? parsed.grades : [],
+        tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
       };
-    } catch (error) {
-      return fallback;
+    } catch {
+      return cloneDefaults();
     }
   }
 
-  /**
-   * Persiste el progreso actual en localStorage de forma segura.
-   */
-  function saveProgress() {
+  function saveState() {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
-    } catch (error) {
-      // Silencioso en modos de navegación sin almacenamiento disponible
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    } catch {
+      // Silencioso si el navegador bloquea almacenamiento local
     }
   }
 
-  /**
-   * Escapa caracteres especiales HTML para mostrar fragmentos de código sin interpretarlos.
-   */
-  function escapeHtml(text) {
-    return String(text)
+  function escapeHtml(value) {
+    return String(value)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -438,466 +193,364 @@ git push -u origin msp/pagina-educativa`,
       .replace(/'/g, '&#39;');
   }
 
-  /**
-   * Baraja una copia de un arreglo usando el algoritmo Fisher-Yates.
-   */
-  function shuffleArray(items) {
-    const copy = items.slice();
-    for (let i = copy.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
+  function applyTheme() {
+    const isDark = appState.theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    dom.btnTheme.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
+    dom.btnTheme.setAttribute('aria-pressed', String(isDark));
   }
 
-  /**
-   * Actualiza los indicadores visuales del panel de progreso.
-   */
-  function renderProgressDashboard() {
-    const totalLessons = LESSONS.length;
-    const completedCount = state.progress.completedLessons.length;
-    const pct = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+  function switchView(viewName) {
+    dom.navTabs.forEach((tab) => {
+      const active = tab.dataset.view === viewName;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
 
-    dom.statCompletedCount.textContent = `${completedCount} / ${totalLessons}`;
-    dom.statCompletedPct.textContent = `${pct}%`;
-    dom.overallProgressTrack.setAttribute('aria-valuenow', String(pct));
-    dom.overallProgressFill.style.width = `${pct}%`;
-
-    if (state.progress.bestScore === null) {
-      dom.statBestScore.textContent = 'Sin intentos';
-      dom.statBestDetail.textContent = 'Completa una evaluación para registrar tu récord.';
-    } else {
-      dom.statBestScore.textContent = `${state.progress.bestScore} / ${state.progress.bestTotal}`;
-      dom.statBestDetail.textContent = `Efectividad máxima: ${state.progress.bestPercentage}%`;
-    }
-
-    let levelLabel = 'Inicial';
-    if (pct === 100 && state.progress.bestPercentage >= 80) {
-      levelLabel = 'Dominado';
-    } else if (pct >= 50) {
-      levelLabel = 'Avanzado';
-    } else if (pct > 0 || state.progress.quizzesTaken > 0) {
-      levelLabel = 'En progreso';
-    }
-
-    dom.statLevel.textContent = levelLabel;
-    const attemptWord = state.progress.quizzesTaken === 1 ? 'cuestionario completado' : 'cuestionarios completados';
-    dom.statAttempts.textContent = `${state.progress.quizzesTaken} ${attemptWord}`;
-  }
-
-  /**
-   * Filtra las lecciones según texto de búsqueda, categoría y estado.
-   */
-  function getFilteredLessons() {
-    const query = state.searchTerm.trim().toLowerCase();
-    const completedSet = new Set(state.progress.completedLessons);
-
-    return LESSONS.filter((lesson) => {
-      const isCompleted = completedSet.has(lesson.id);
-
-      if (state.selectedCategory !== 'Todas' && lesson.category !== state.selectedCategory) {
-        return false;
-      }
-
-      if (state.statusFilter === 'completed' && !isCompleted) {
-        return false;
-      }
-      if (state.statusFilter === 'pending' && isCompleted) {
-        return false;
-      }
-
-      if (!query) return true;
-
-      const searchableText = [
-        lesson.title,
-        lesson.summary,
-        lesson.explanation,
-        lesson.category,
-        lesson.example,
-        lesson.tags.join(' ')
-      ]
-        .join(' ')
-        .toLowerCase();
-
-      return searchableText.includes(query);
+    dom.viewPanels.forEach((panel) => {
+      const match = panel.id === `view-${viewName}`;
+      panel.hidden = !match;
+      panel.classList.toggle('is-active', match);
     });
   }
 
-  /**
-   * Renderiza las tarjetas de aprendizaje filtradas.
-   */
-  function renderLessons() {
-    const filtered = getFilteredLessons();
-    const completedSet = new Set(state.progress.completedLessons);
+  function renderKpis() {
+    const enrolledValid = appState.enrolledIds.filter((id) => COURSES.some((c) => c.id === id));
+    const grades = appState.grades;
+    const avg = grades.length
+      ? (grades.reduce((acc, g) => acc + Number(g.score), 0) / grades.length).toFixed(1)
+      : '0.0';
+    const pendingTasks = appState.tasks.filter((t) => !t.done).length;
 
-    dom.resultsCount.textContent = `Mostrando ${filtered.length} de ${LESSONS.length} temas`;
+    dom.kpiCursos.textContent = String(enrolledValid.length);
+    dom.kpiPromedio.textContent = avg;
+    dom.kpiTareas.textContent = String(pendingTasks);
+    dom.kpiAvisos.textContent = String(NOTICES.length);
+  }
+
+  function renderNotices() {
+    const query = dom.noticeSearch.value.trim().toLowerCase();
+    const level = dom.noticeLevel.value;
+
+    const filtered = NOTICES.filter((n) => {
+      if (level !== 'Todos' && n.level !== level) return false;
+      if (!query) return true;
+      return `${n.title} ${n.summary} ${n.detail} ${n.level}`.toLowerCase().includes(query);
+    });
 
     if (filtered.length === 0) {
-      dom.lessonsGrid.innerHTML = '';
-      dom.emptyState.hidden = false;
+      dom.noticesList.innerHTML = '<p class="empty-note">No hay avisos que coincidan con tu búsqueda.</p>';
       return;
     }
 
-    dom.emptyState.hidden = true;
-
-    const cardsMarkup = filtered
-      .map((lesson) => {
-        const isCompleted = completedSet.has(lesson.id);
-        const isExpanded = state.expandedLessons.has(lesson.id);
-        const detailId = `detail-${lesson.id}`;
-
+    dom.noticesList.innerHTML = filtered
+      .map((n) => {
+        const isOpen = expandedNotices.has(n.id);
         return `
-          <article class="lesson-card ${isCompleted ? 'is-completed' : ''}">
-            <div>
-              <div class="lesson-meta">
-                <span class="badge">${escapeHtml(lesson.category)}</span>
-                <span class="lesson-duration">${escapeHtml(lesson.duration)}</span>
-              </div>
-
-              <h3 class="lesson-title">${escapeHtml(lesson.title)}</h3>
-              <p class="lesson-summary">${escapeHtml(lesson.summary)}</p>
-
-              <div id="${detailId}" class="lesson-details" ${isExpanded ? '' : 'hidden'}>
-                <h4>Explicación conceptual</h4>
-                <p>${escapeHtml(lesson.explanation)}</p>
-
-                <div class="code-block-header">
-                  <h4>Ejemplo práctico</h4>
-                  <button
-                    type="button"
-                    class="btn-copy-code"
-                    data-action="copy-code"
-                    data-id="${lesson.id}"
-                  >
-                    Copiar código
-                  </button>
-                </div>
-                <pre class="code-example"><code>${escapeHtml(lesson.example)}</code></pre>
-
-                <div class="lesson-tip">
-                  <strong>Consejo clave:</strong> ${escapeHtml(lesson.tip)}
-                </div>
-              </div>
+          <article class="notice-item">
+            <div class="notice-top">
+              <span class="badge">${escapeHtml(n.level)}</span>
+              <span class="notice-date">${escapeHtml(n.date)}</span>
             </div>
-
-            <div class="lesson-actions">
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                data-action="toggle-detail"
-                data-id="${lesson.id}"
-                aria-expanded="${isExpanded}"
-                aria-controls="${detailId}"
-              >
-                ${isExpanded ? 'Ocultar detalle' : 'Ver explicación y ejemplo'}
-              </button>
-
-              <button
-                type="button"
-                class="btn btn-sm btn-complete ${isCompleted ? 'is-completed' : ''}"
-                data-action="toggle-complete"
-                data-id="${lesson.id}"
-                aria-pressed="${isCompleted}"
-              >
-                ${isCompleted ? '✓ Completado' : 'Marcar completado'}
-              </button>
-            </div>
+            <h4>${escapeHtml(n.title)}</h4>
+            <p>${escapeHtml(n.summary)}</p>
+            ${isOpen ? `<p><strong>Detalle:</strong> ${escapeHtml(n.detail)}</p>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" data-notice-id="${n.id}">
+              ${isOpen ? 'Ocultar detalle' : 'Leer circular completa'}
+            </button>
           </article>
         `;
       })
       .join('');
-
-    dom.lessonsGrid.innerHTML = cardsMarkup;
   }
 
-  /**
-   * Alterna el estado de completado de una lección y persiste el cambio.
-   */
-  function toggleLessonComplete(lessonId) {
-    const index = state.progress.completedLessons.indexOf(lessonId);
-    if (index === -1) {
-      state.progress.completedLessons.push(lessonId);
-    } else {
-      state.progress.completedLessons.splice(index, 1);
+  function renderCoursesAndSchedule() {
+    const query = dom.courseSearch.value.trim().toLowerCase();
+    const level = dom.courseLevel.value;
+    const enrolledSet = new Set(appState.enrolledIds);
+
+    const filtered = COURSES.filter((c) => {
+      if (level !== 'Todos' && c.level !== level) return false;
+      if (!query) return true;
+      return `${c.name} ${c.teacher} ${c.room} ${c.summary}`.toLowerCase().includes(query);
+    });
+
+    dom.coursesGrid.innerHTML = filtered.length
+      ? filtered
+          .map((c) => {
+            const enrolled = enrolledSet.has(c.id);
+            return `
+              <article class="course-card">
+                <div class="course-top">
+                  <span class="badge">${escapeHtml(c.level)}</span>
+                  <span class="course-room">${escapeHtml(c.room)}</span>
+                </div>
+                <h4>${escapeHtml(c.name)}</h4>
+                <p>${escapeHtml(c.summary)}</p>
+                <div class="course-meta">
+                  <div><strong>Docente:</strong> ${escapeHtml(c.teacher)}</div>
+                  <div><strong>Horario:</strong> ${escapeHtml(c.schedule)}</div>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm ${enrolled ? 'btn-danger-outline' : 'btn-primary'}"
+                  data-enroll-id="${c.id}"
+                >
+                  ${enrolled ? 'Retirar del horario' : 'Inscribir materia'}
+                </button>
+              </article>
+            `;
+          })
+          .join('')
+      : '<p class="empty-note">No se encontraron materias con ese criterio.</p>';
+
+    const enrolledCourses = COURSES.filter((c) => enrolledSet.has(c.id));
+    dom.scheduleCount.textContent = String(enrolledCourses.length);
+
+    dom.scheduleBody.innerHTML = enrolledCourses.length
+      ? enrolledCourses
+          .map(
+            (c) => `
+              <tr>
+                <td><strong>${escapeHtml(c.name)}</strong></td>
+                <td>${escapeHtml(c.level)}</td>
+                <td>${escapeHtml(c.teacher)}</td>
+                <td>${escapeHtml(c.schedule)}</td>
+                <td>${escapeHtml(c.room)}</td>
+                <td>
+                  <button type="button" class="btn btn-danger-outline btn-sm" data-enroll-id="${c.id}">
+                    Quitar
+                  </button>
+                </td>
+              </tr>
+            `
+          )
+          .join('')
+      : '<tr><td colspan="6">Aún no tienes materias inscritas en tu horario.</td></tr>';
+  }
+
+  function renderGrades() {
+    const grades = appState.grades;
+    if (grades.length === 0) {
+      dom.gradesSummary.textContent = 'Sin calificaciones registradas.';
+      dom.gradesList.innerHTML = '<p class="empty-note">Agrega una calificación en el formulario para calcular tu promedio.</p>';
+      return;
     }
-    saveProgress();
-    renderProgressDashboard();
-    renderLessons();
+
+    const avg = grades.reduce((sum, item) => sum + Number(item.score), 0) / grades.length;
+    const statusLabel = avg >= 70 ? 'Rendimiento Aprobatorio' : avg >= 51 ? 'En Proceso (Reforzamiento)' : 'Requiere Apoyo';
+    dom.gradesSummary.textContent = `Promedio actual: ${avg.toFixed(1)} / 100 · ${statusLabel}`;
+
+    dom.gradesList.innerHTML = grades
+      .map((item) => {
+        const score = Math.max(0, Math.min(100, Number(item.score)));
+        const badgeClass = score >= 70 ? 'badge-success' : score >= 51 ? 'badge-warning' : 'badge-danger';
+        return `
+          <div class="grade-row">
+            <div class="grade-row-head">
+              <div>
+                <strong>${escapeHtml(item.subject)}</strong>
+                <span class="badge">${escapeHtml(item.type)}</span>
+              </div>
+              <div>
+                <span class="badge ${badgeClass}">${score.toFixed(1)} pts</span>
+                <button type="button" class="btn btn-danger-outline btn-sm" data-delete-grade="${item.id}">
+                  Eliminar
+                </button>
+              </div>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: ${score}%;"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
   }
 
-  /**
-   * Inicia o reinicia el cuestionario seleccionando preguntas aleatorias.
-   */
-  function startQuiz() {
-    state.quiz.questions = shuffleArray(QUIZ_BANK).slice(0, QUIZ_QUESTIONS_PER_ATTEMPT);
-    state.quiz.currentIndex = 0;
-    state.quiz.score = 0;
-    state.quiz.answeredCurrent = false;
+  function renderTasks() {
+    const filter = dom.taskFilter.value;
+    const filtered = appState.tasks.filter((task) => {
+      if (filter === 'pending') return !task.done;
+      if (filter === 'done') return task.done;
+      return true;
+    });
 
-    dom.quizResults.hidden = true;
-    dom.quizCard.hidden = false;
-    renderQuizQuestion();
-  }
+    dom.tasksEmpty.hidden = filtered.length > 0;
 
-  /**
-   * Renderiza la pregunta actual, sus opciones y la barra de progreso del Quiz.
-   */
-  function renderQuizQuestion() {
-    const { questions, currentIndex, score } = state.quiz;
-    const total = questions.length;
-    const current = questions[currentIndex];
-    const progressPct = Math.round((currentIndex / total) * 100);
-
-    state.quiz.answeredCurrent = false;
-
-    dom.quizProgressText.textContent = `Pregunta ${currentIndex + 1} de ${total}`;
-    dom.quizScoreBadge.textContent = `Puntaje: ${score} / ${total}`;
-    dom.quizProgressTrack.setAttribute('aria-valuenow', String(progressPct));
-    dom.quizProgressFill.style.width = `${progressPct}%`;
-
-    dom.quizQuestionCategory.textContent = current.category;
-    dom.quizQuestionText.textContent = current.question;
-
-    dom.quizFeedback.hidden = true;
-    dom.quizFeedback.classList.remove('is-correct', 'is-incorrect');
-
-    dom.btnNextQuestion.disabled = true;
-    dom.btnNextQuestion.textContent =
-      currentIndex + 1 === total ? 'Ver resultado final' : 'Siguiente pregunta';
-
-    dom.quizOptions.innerHTML = current.options
+    dom.tasksList.innerHTML = filtered
       .map(
-        (optionText, index) => `
-          <button type="button" class="quiz-option" data-option-index="${index}">
-            <span class="option-letter">${OPTION_LETTERS[index]}</span>
-            <span>${escapeHtml(optionText)}</span>
-          </button>
+        (task) => `
+          <div class="task-row ${task.done ? 'is-done' : ''}">
+            <div class="task-row-main">
+              <label class="task-check">
+                <input type="checkbox" data-toggle-task="${task.id}" ${task.done ? 'checked' : ''}>
+                <span class="task-title">${escapeHtml(task.title)}</span>
+              </label>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-task="${task.id}">
+                Eliminar
+              </button>
+            </div>
+            <div class="task-meta">
+              Materia: <strong>${escapeHtml(task.subject)}</strong> &middot; Entrega: ${escapeHtml(task.date)}
+            </div>
+          </div>
         `
       )
       .join('');
   }
 
-  /**
-   * Valida inmediatamente la opción seleccionada y muestra la explicación.
-   */
-  function handleQuizAnswer(selectedIndex) {
-    if (state.quiz.answeredCurrent) return;
-    state.quiz.answeredCurrent = true;
-
-    const current = state.quiz.questions[state.quiz.currentIndex];
-    const total = state.quiz.questions.length;
-    const isCorrect = selectedIndex === current.correctIndex;
-
-    if (isCorrect) {
-      state.quiz.score += 1;
-    }
-
-    // Actualizar marcador y barra de progreso tras responder la pregunta actual
-    const answeredPct = Math.round(((state.quiz.currentIndex + 1) / total) * 100);
-    dom.quizScoreBadge.textContent = `Puntaje: ${state.quiz.score} / ${total}`;
-    dom.quizProgressTrack.setAttribute('aria-valuenow', String(answeredPct));
-    dom.quizProgressFill.style.width = `${answeredPct}%`;
-
-    const optionButtons = dom.quizOptions.querySelectorAll('.quiz-option');
-    optionButtons.forEach((btn) => {
-      const idx = Number(btn.dataset.optionIndex);
-      btn.disabled = true;
-
-      if (idx === current.correctIndex) {
-        btn.classList.add('is-correct');
-      } else if (idx === selectedIndex && !isCorrect) {
-        btn.classList.add('is-incorrect');
-      }
-    });
-
-    dom.quizFeedback.hidden = false;
-    dom.quizFeedback.classList.add(isCorrect ? 'is-correct' : 'is-incorrect');
-    dom.quizFeedbackTitle.textContent = isCorrect
-      ? '¡Respuesta correcta!'
-      : `Respuesta incorrecta. La opción correcta es la ${OPTION_LETTERS[current.correctIndex]}.`;
-    dom.quizFeedbackText.textContent = current.explanation;
-
-    dom.btnNextQuestion.disabled = false;
+  function renderAll() {
+    applyTheme();
+    renderKpis();
+    renderNotices();
+    renderCoursesAndSchedule();
+    renderGrades();
+    renderTasks();
   }
 
-  /**
-   * Muestra el resumen final del cuestionario y actualiza el récord en localStorage.
-   */
-  function finishQuiz() {
-    const total = state.quiz.questions.length;
-    const score = state.quiz.score;
-    const pct = Math.round((score / total) * 100);
-
-    const isNewRecord =
-      state.progress.bestScore === null ||
-      pct > state.progress.bestPercentage ||
-      (pct === state.progress.bestPercentage && score > state.progress.bestScore);
-
-    state.progress.quizzesTaken += 1;
-    if (isNewRecord) {
-      state.progress.bestScore = score;
-      state.progress.bestTotal = total;
-      state.progress.bestPercentage = pct;
-    }
-
-    saveProgress();
-    renderProgressDashboard();
-
-    dom.quizCard.hidden = true;
-    dom.quizResults.hidden = false;
-    dom.quizRecordBadge.hidden = !isNewRecord;
-    dom.quizFinalScore.textContent = `${score} de ${total} respuestas correctas`;
-    dom.quizFinalPct.textContent = `${pct}%`;
-
-    if (pct === 100) {
-      dom.quizFinalMessage.textContent =
-        'Excelente dominio de todos los módulos. Estás listo para entregar tu proyecto.';
-    } else if (pct >= 70) {
-      dom.quizFinalMessage.textContent =
-        'Muy buen desempeño. Puedes repasar los detalles de las tarjetas para alcanzar el 100%.';
-    } else {
-      dom.quizFinalMessage.textContent =
-        'Buen punto de partida. Revisa las tarjetas de estudio y vuelve a intentar el cuestionario.';
-    }
-  }
-
-  /**
-   * Copia el ejemplo de código al portapapeles con feedback temporal en el botón.
-   */
-  function copyLessonCode(lessonId, buttonEl) {
-    const lesson = LESSONS.find((item) => item.id === lessonId);
-    if (!lesson) return;
-
-    const showCopiedState = () => {
-      const original = buttonEl.textContent;
-      buttonEl.textContent = '¡Copiado!';
-      window.setTimeout(() => {
-        buttonEl.textContent = original;
-      }, 1500);
-    };
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(lesson.example).then(showCopiedState).catch(() => {});
-    }
-  }
-
-  /**
-   * Registra todos los manejadores de eventos de la interfaz.
-   */
   function bindEvents() {
-    // Búsqueda en tiempo real
-    dom.searchInput.addEventListener('input', (event) => {
-      state.searchTerm = event.target.value;
-      dom.btnClearSearch.hidden = state.searchTerm.length === 0;
-      renderLessons();
+    dom.navTabs.forEach((tab) => {
+      tab.addEventListener('click', () => switchView(tab.dataset.view));
     });
 
-    dom.btnClearSearch.addEventListener('click', () => {
-      state.searchTerm = '';
-      dom.searchInput.value = '';
-      dom.btnClearSearch.hidden = true;
-      dom.searchInput.focus();
-      renderLessons();
+    document.querySelectorAll('[data-goto]').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.goto));
     });
 
-    // Filtro por categoría
-    dom.categoryFilters.addEventListener('click', (event) => {
-      const chip = event.target.closest('.filter-chip');
-      if (!chip) return;
+    dom.btnTheme.addEventListener('click', () => {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    });
 
-      state.selectedCategory = chip.dataset.category;
-      dom.categoryFilters.querySelectorAll('.filter-chip').forEach((btn) => {
-        btn.classList.toggle('is-active', btn === chip);
+    dom.noticeSearch.addEventListener('input', renderNotices);
+    dom.noticeLevel.addEventListener('change', renderNotices);
+    dom.noticesList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-notice-id]');
+      if (!btn) return;
+      const id = btn.dataset.noticeId;
+      if (expandedNotices.has(id)) expandedNotices.delete(id);
+      else expandedNotices.add(id);
+      renderNotices();
+    });
+
+    dom.courseSearch.addEventListener('input', renderCoursesAndSchedule);
+    dom.courseLevel.addEventListener('change', renderCoursesAndSchedule);
+
+    document.getElementById('view-materias').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-enroll-id]');
+      if (!btn) return;
+      const id = btn.dataset.enrollId;
+      const idx = appState.enrolledIds.indexOf(id);
+      if (idx === -1) appState.enrolledIds.push(id);
+      else appState.enrolledIds.splice(idx, 1);
+      saveState();
+      renderKpis();
+      renderCoursesAndSchedule();
+    });
+
+    dom.btnClearSchedule.addEventListener('click', () => {
+      appState.enrolledIds = [];
+      saveState();
+      renderKpis();
+      renderCoursesAndSchedule();
+    });
+
+    dom.gradeForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const subject = dom.gradeSubject.value.trim();
+      const score = Number(dom.gradeScore.value);
+      const type = dom.gradeType.value;
+      if (!subject || Number.isNaN(score) || score < 0 || score > 100) return;
+
+      appState.grades.unshift({
+        id: `g-${Date.now()}`,
+        subject,
+        score,
+        type
       });
-      renderLessons();
+      saveState();
+      dom.gradeForm.reset();
+      renderKpis();
+      renderGrades();
     });
 
-    // Filtro por estado (todos / pendientes / completados)
-    dom.statusFilter.addEventListener('change', (event) => {
-      state.statusFilter = event.target.value;
-      renderLessons();
+    dom.gradesList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete-grade]');
+      if (!btn) return;
+      appState.grades = appState.grades.filter((g) => g.id !== btn.dataset.deleteGrade);
+      saveState();
+      renderKpis();
+      renderGrades();
     });
 
-    // Restablecer filtros desde el estado vacío
-    dom.btnResetFilters.addEventListener('click', () => {
-      state.searchTerm = '';
-      state.selectedCategory = 'Todas';
-      state.statusFilter = 'all';
-      dom.searchInput.value = '';
-      dom.btnClearSearch.hidden = true;
-      dom.statusFilter.value = 'all';
-      dom.categoryFilters.querySelectorAll('.filter-chip').forEach((btn) => {
-        btn.classList.toggle('is-active', btn.dataset.category === 'Todas');
+    dom.btnResetGrades.addEventListener('click', () => {
+      appState.grades = [];
+      saveState();
+      renderKpis();
+      renderGrades();
+    });
+
+    dom.taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = dom.taskTitle.value.trim();
+      const subject = dom.taskSubject.value.trim();
+      const date = dom.taskDate.value;
+      if (!title || !subject || !date) return;
+
+      appState.tasks.unshift({
+        id: `t-${Date.now()}`,
+        title,
+        subject,
+        date,
+        done: false
       });
-      renderLessons();
+      saveState();
+      dom.taskForm.reset();
+      renderKpis();
+      renderTasks();
     });
 
-    // Delegación de eventos en tarjetas de aprendizaje
-    dom.lessonsGrid.addEventListener('click', (event) => {
-      const actionBtn = event.target.closest('[data-action]');
-      if (!actionBtn) return;
+    dom.taskFilter.addEventListener('change', renderTasks);
 
-      const { action, id } = actionBtn.dataset;
-
-      if (action === 'toggle-detail') {
-        if (state.expandedLessons.has(id)) {
-          state.expandedLessons.delete(id);
-        } else {
-          state.expandedLessons.add(id);
-        }
-        renderLessons();
-      } else if (action === 'toggle-complete') {
-        toggleLessonComplete(id);
-      } else if (action === 'copy-code') {
-        copyLessonCode(id, actionBtn);
-      }
+    dom.tasksList.addEventListener('change', (e) => {
+      const checkbox = e.target.closest('[data-toggle-task]');
+      if (!checkbox) return;
+      const target = appState.tasks.find((t) => t.id === checkbox.dataset.toggleTask);
+      if (!target) return;
+      target.done = checkbox.checked;
+      saveState();
+      renderKpis();
+      renderTasks();
     });
 
-    // Confirmación y reinicio de progreso guardado
-    dom.btnResetProgress.addEventListener('click', () => {
-      dom.resetConfirmBox.hidden = false;
+    dom.tasksList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete-task]');
+      if (!btn) return;
+      appState.tasks = appState.tasks.filter((t) => t.id !== btn.dataset.deleteTask);
+      saveState();
+      renderKpis();
+      renderTasks();
     });
 
-    dom.btnCancelReset.addEventListener('click', () => {
-      dom.resetConfirmBox.hidden = true;
+    dom.btnResetAll.addEventListener('click', () => {
+      appState = cloneDefaults();
+      saveState();
+      renderAll();
     });
-
-    dom.btnConfirmReset.addEventListener('click', () => {
-      state.progress = getDefaultProgress();
-      saveProgress();
-      dom.resetConfirmBox.hidden = true;
-      renderProgressDashboard();
-      renderLessons();
-    });
-
-    // Eventos del cuestionario dinámico
-    dom.quizOptions.addEventListener('click', (event) => {
-      const optionBtn = event.target.closest('.quiz-option');
-      if (!optionBtn) return;
-      handleQuizAnswer(Number(optionBtn.dataset.optionIndex));
-    });
-
-    dom.btnNextQuestion.addEventListener('click', () => {
-      if (state.quiz.currentIndex + 1 < state.quiz.questions.length) {
-        state.quiz.currentIndex += 1;
-        renderQuizQuestion();
-      } else {
-        finishQuiz();
-      }
-    });
-
-    dom.btnRestartQuiz.addEventListener('click', startQuiz);
-    dom.btnRetryQuiz.addEventListener('click', startQuiz);
   }
 
-  /**
-   * Inicializa la aplicación cuando el DOM está listo.
-   */
   function init() {
+    dom.liveDate.textContent = new Intl.DateTimeFormat('es-ES', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(new Date());
+
     bindEvents();
-    renderProgressDashboard();
-    renderLessons();
-    startQuiz();
+    renderAll();
   }
 
   init();
