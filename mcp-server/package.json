@@ -1,0 +1,14 @@
+{
+  "name": "academico-cumbre-mcp",
+  "version": "1.0.0",
+  "description": "Servidor MCP (Model Context Protocol) para conectar el portal web Centro Educativo Horizonte con IA y GitHub",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
