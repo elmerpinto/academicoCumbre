@@ -104,6 +104,15 @@
       schedule: 'Mié y Vie · 11:30 - 13:00',
       room: 'Aula Idiomas',
       summary: 'Expresión oral, vocabulario académico y comprensión auditiva.'
+    },
+    {
+      id: 'bd1-sec',
+      name: 'Base de Datos I',
+      level: 'Secundaria',
+      teacher: 'Ing. Laura Morales',
+      schedule: 'Mar y Jue · 11:30 - 13:00',
+      room: 'Sala Cómputo 2',
+      summary: 'Modelado entidad-relación, diseño de tablas, normalización y consultas SQL.'
     }
   ];
 
