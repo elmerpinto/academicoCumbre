@@ -9,6 +9,14 @@
 
   const NOTICES = [
     {
+      "id": "av-1797027923186",
+      "level": "General",
+      "date": "11 Dic 2026",
+      "title": "Feria de Ciencias 2026: Cronograma y Premiación",
+      "summary": "Conoce el orden de exposición de proyectos científicos y los horarios de evaluación del jurado en el patio central.",
+      "detail": "La apertura de stands será a las 08:30, las presentaciones ante el jurado evaluador se realizarán de 09:30 a 12:00 y la ceremonia de premiación tendrá lugar a las 12:30. Se invita a toda la comunidad educativa a participar."
+    },
+    {
       id: 'av-1',
       level: 'General',
       date: '14 Dic 2026',
